@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f1">
+  <meta name="description" content="把作業和考試變成每天做得到的一小步。">
+  <title>小步｜你的讀書計畫</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a href="#home" class="brand" aria-label="小步首頁"><span class="brand-icon">✳</span><span>小步 <small>STUDY PLANNER</small></span></a>
+      <div class="sidebar-label">YOUR STUDY SPACE</div>
+      <nav aria-label="主要導覽">
+        <button class="nav-item active" data-view="home"><span>⌂</span> 我的今日 <b>01</b></button>
+        <button class="nav-item" data-view="plans"><span>▦</span> 所有計畫 <b>02</b></button>
+        <button class="nav-item" data-view="quiz"><span>✎</span> 每日小測驗 <b>03</b></button>
+      </nav>
+      <div class="sidebar-note"><span class="sparkle">✳</span><strong>不需要一次做到完美。</strong><p>每天前進一點點，<br>你會比想像中走得更遠。</p></div>
+      <div class="sidebar-footer"><span class="status-dot"></span> 資料只存在這個瀏覽器</div>
+    </aside>
+
+    <main>
+      <header class="topbar"><div class="mobile-brand"><span class="brand-icon">✳</span> 小步</div><div class="top-note">YOUR LITTLE STUDY SPACE <span>✳</span></div><button class="btn btn-dark top-add" data-open-plan>＋ <span>新增計畫</span></button></header>
+      <div class="content"><div id="storage-warning" class="storage-warning" role="alert" aria-live="polite" hidden></div>
+        <section id="view-home" class="view active">
+          <div class="greeting"><div><div class="eyebrow"><span class="eyebrow-line"></span> ONE STEP AT A TIME</div><h1>今天，也一起<br><em>慢慢來。</em></h1><p>把大目標拆成小步驟，今天只要專心眼前的事。</p></div><div class="date-stamp"><span>YOUR DAY</span><strong id="date-day">—</strong><small id="date-full">—</small></div></div>
+          <div class="overview-grid">
+            <div class="progress-card"><div class="card-top"><span class="section-kicker light">TODAY'S PROGRESS</span><span class="little-star">✳</span></div><h2>今天的進度</h2><p id="progress-copy">每一步，都算數。</p><div class="progress-bottom"><div class="progress-track"><div id="progress-fill" role="progressbar" aria-label="今日完成進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div><strong id="progress-label">0 / 0</strong></div><div class="progress-meta"><span>完成的小任務</span><span id="progress-percent">0%</span></div></div>
+            <div class="stat-card"><div class="section-kicker">YOUR PACE</div><div class="stat-icon">◷</div><strong id="minutes-today">0<span> 分鐘</span></strong><p>今天預計花費</p><div class="stat-foot">一點一點，就很棒 ↗</div></div>
+            <button class="quiz-card" data-go-quiz><div class="section-kicker">A LITTLE REVIEW</div><div class="quiz-card-icon">✳</div><strong>每日 5 題<br>複習一下</strong><span id="quiz-card-status">準備好了嗎？</span><i>↗</i></button>
+          </div>
+          <div class="section-head"><div><div class="section-kicker">LET'S GET STARTED</div><h2>今天的小任務 <span id="task-count" class="count-pill">0</span></h2><p>不用趕，完成一件就值得慶祝。</p></div><button class="text-button" data-go-plans>查看所有計畫 <span>↗</span></button></div>
+          <div id="today-list" class="task-list"></div>
+          <div class="bottom-quote"><span>✳</span> A LITTLE PROGRESS EACH DAY ADDS UP TO BIG RESULTS. <span>✳</span></div>
+        </section>
+        <section id="view-plans" class="view">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR STUDY PLANS</div><h1>所有<span class="serif-italic">計畫。</span></h1><p>輸入目標、截止日與預估總時間，讓我們幫你拆成每天的小任務。</p></div><button class="btn btn-dark" data-open-plan>＋ 新增計畫</button></div>
+          <div class="data-tools" aria-label="資料備份"><div><strong>資料備份</strong><span>匯出或匯入計畫、完成狀態與自訂題目。</span></div><div class="data-tool-actions"><button class="btn btn-outline" id="export-data" type="button">↓ 匯出 JSON</button><button class="btn btn-outline" id="import-data" type="button">↑ 匯入 JSON</button><input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
+          <div id="plans-list" class="plans-list"></div>
+        </section>
+        <section id="view-quiz" class="view">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> FIVE MINUTES FOR YOU</div><h1>每日<span class="serif-italic">小測驗。</span></h1><p>每天 5 題，複習一點點。題目來自範例題庫和你自己新增的題目。</p></div><button class="btn btn-outline" id="open-question">＋ 新增複習題</button></div>
+          <div id="quiz-area"></div>
+          <div class="question-bank"><div><div class="section-kicker">MAKE IT YOURS</div><h2>你的複習題</h2><p>加入自己課本的問題和答案，之後有機會出現在每日測驗中。</p></div><div id="custom-questions"></div></div>
+        </section>
+      </div>
+      <nav class="mobile-nav" aria-label="手機導覽"><button data-view="home" class="active"><span>⌂</span>今日</button><button data-view="plans"><span>▦</span>計畫</button><button data-view="quiz"><span>✎</span>小測驗</button></nav>
+    </main>
+  </div>
+  <dialog id="plan-dialog"><form id="plan-form"><div class="modal-heading"><div><div class="section-kicker">A FRESH START</div><h2>新增讀書計畫</h2><p>先訂個目標，剩下的交給小步。</p></div><button type="button" class="icon-close" data-close="plan-dialog" aria-label="關閉">×</button></div><label>計畫名稱<input name="title" maxlength="60" placeholder="例如：英文單字小考" required></label><label>科目或分類<input name="subject" maxlength="20" placeholder="例如：英文" required></label><div class="form-row"><label>截止日期<input type="date" name="due" required></label><label>預估總時間（分鐘）<input type="number" name="minutes" min="5" max="3000" step="5" value="120" required></label></div><p class="form-hint">從今天到截止日平均分配，最多每天安排一個小任務。資料儲存在這個瀏覽器。</p><button class="btn btn-dark submit-btn" type="submit">建立我的計畫 ↗</button></form></dialog>
+  <dialog id="question-dialog"><form id="question-form"><div class="modal-heading"><div><div class="section-kicker">YOUR OWN KNOWLEDGE</div><h2>新增複習題</h2><p>用自己的內容，打造專屬小測驗。</p></div><button type="button" class="icon-close" data-close="question-dialog" aria-label="關閉">×</button></div><label>問題<input name="question" maxlength="120" placeholder="例如：光合作用需要哪種氣體？" required></label><label>答案<input name="answer" maxlength="80" placeholder="例如：二氧化碳" required></label><p class="form-hint">自訂題以填空方式作答，答案須與這裡輸入的一致。</p><button class="btn btn-dark submit-btn" type="submit">加入題庫 ↗</button></form></dialog>
+  <dialog id="import-dialog"><form method="dialog"><div class="modal-heading"><div><div class="section-kicker">REPLACE LOCAL DATA</div><h2>取代目前資料？</h2><p>匯入會取代目前的計畫、完成狀態與自訂題目。請先確認已備份目前資料。</p></div><button type="button" class="icon-close" data-close="import-dialog" aria-label="關閉">×</button></div><div class="import-file-name" id="import-file-name"></div><div class="import-dialog-actions"><button class="btn btn-outline" value="cancel">取消</button><button class="btn btn-dark" id="confirm-import" value="default">確認取代並匯入</button></div></form></dialog>
+
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
