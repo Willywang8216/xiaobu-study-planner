@@ -43,13 +43,34 @@
   const validText=(s,max)=>typeof s==='string' && s.trim() && s.length<=max;
   function validateData(x){
     if(!x||typeof x!=='object'||!Array.isArray(x.plans)||!Array.isArray(x.questions)) throw new Error('資料格式不正確');
-    const plans=x.plans.map(p=>{if(!p||!validText(p.id,200)||!validText(p.title,60)||!validText(p.subject,20)||!validDate(p.due)||!Number.isFinite(p.minutes)||p.minutes<5||p.minutes>3000||!Array.isArray(p.tasks)||p.tasks.length===0)throw new Error('計畫資料不正確：至少需要一個小任務');const tasks=p.tasks.map(t=>{if(!t||!validText(t.id,200)||!validDate(t.date)||!Number.isFinite(t.minutes)||t.minutes<0||t.minutes>3000||typeof t.done!=='boolean')throw new Error('任務資料不正確');return {id:t.id,date:t.date,minutes:t.minutes,done:t.done};});return {id:p.id,title:p.title,subject:p.subject,due:p.due,minutes:p.minutes,sample:Boolean(p.sample),tasks};});
-    const questions=x.questions.map(q=>{if(!q||!validText(q.id,200)||!validText(q.q,120)||!validText(q.answer,80))throw new Error('題目資料不正確');return {id:q.id,q:q.q,answer:q.answer};});
-    let quiz=null;if(x.quiz!=null){const q=x.quiz;if(typeof q!=='object'||!validDate(q.date)||!Array.isArray(q.items)||q.items.length!==5||!Number.isInteger(q.index)||q.index<0||q.index>5||!Number.isFinite(q.score)||q.score<0||q.score>5||typeof q.answered!=='boolean')quiz=null;else quiz=q;}
+    const planIds=new Set(),taskIds=new Set(),questionIds=new Set();
+    const unique=(set,value)=>{if(set.has(value))throw new Error('資料含有重複識別碼');set.add(value);};
+    const plans=x.plans.map(p=>{
+      if(!p||!validText(p.id,200)||!validText(p.title,60)||!validText(p.subject,20)||!validDate(p.due)||!Number.isFinite(p.minutes)||p.minutes<5||p.minutes>3000||!Array.isArray(p.tasks)||p.tasks.length===0)throw new Error('計畫資料不正確：至少需要一個小任務');
+      unique(planIds,p.id);
+      const tasks=p.tasks.map(t=>{
+        if(!t||!validText(t.id,200)||!validDate(t.date)||t.date>p.due||!Number.isFinite(t.minutes)||t.minutes<=0||t.minutes>3000||typeof t.done!=='boolean')throw new Error('任務資料不正確');
+        unique(taskIds,t.id);
+        return {id:t.id,date:t.date,minutes:t.minutes,done:t.done};
+      });
+      if(Math.abs(tasks.reduce((total,t)=>total+t.minutes,0)-p.minutes)>1e-8)throw new Error('任務時間總和與計畫不一致');
+      return {id:p.id,title:p.title,subject:p.subject,due:p.due,minutes:p.minutes,sample:Boolean(p.sample),tasks};
+    });
+    const questions=x.questions.map(q=>{if(!q||!validText(q.id,200)||!validText(q.q,120)||!validText(q.answer,80))throw new Error('題目資料不正確');unique(questionIds,q.id);return {id:q.id,q:q.q,answer:q.answer};});
+    let quiz=null;
+    if(x.quiz!=null){
+      const q=x.quiz;
+      if(typeof q!=='object'||!validDate(q.date)||!Array.isArray(q.items)||q.items.length!==5||!Number.isInteger(q.index)||q.index<0||q.index>5||!Number.isInteger(q.score)||q.score<0||q.score>5||typeof q.answered!=='boolean'||(q.index===5&&q.answered)||(q.answered&&(typeof q.correct!=='boolean'||typeof q.selected!=='string')))throw new Error('測驗資料不正確');
+      for(const item of q.items){
+        if(!item||!validText(item.id,200)||!validText(item.q,120)||!validText(item.answer,80)||(item.custom!==undefined&&typeof item.custom!=='boolean'))throw new Error('測驗題目不正確');
+        if(!item.custom&&(!Array.isArray(item.options)||item.options.length<2||item.options.length>20||!item.options.every(option=>validText(option,80))||!item.options.includes(item.answer)))throw new Error('測驗選項不正確');
+      }
+      quiz=q;
+    }
     return {plans,questions,quiz};
   }
   let data, storageNeedsRepair=false, hasStoredData=false, storageReadFailed=false, rawStoredData=null;
-  try { const raw=localStorage.getItem(KEY); hasStoredData=raw!==null; rawStoredData=raw; if(raw){data=validateData(JSON.parse(raw));}else{data=initialState();} } catch {data=initialState();storageNeedsRepair=true;storageReadFailed=!hasStoredData;}
+  try { const raw=localStorage.getItem(KEY); hasStoredData=raw!==null; rawStoredData=raw; if(raw!==null){data=validateData(JSON.parse(raw));}else{data=initialState();} } catch {data=initialState();storageNeedsRepair=true;storageReadFailed=!hasStoredData;}
   let storageFailed=false, activeView='home', openPlan=null, toastTimer, lastDay=today(), pendingImport=null;
   function save(force=false){if(storageNeedsRepair&&!force)return false;try{localStorage.setItem(KEY,JSON.stringify(data));storageFailed=false;storageNeedsRepair=false;return true;}catch{storageFailed=true;toast('儲存失敗，但仍可匯出目前資料。');return false;}}
   if(!hasStoredData&&!storageReadFailed)save();
@@ -57,7 +78,7 @@
     const warning=$('#storage-warning');
     if(!warning)return;
     const rawAction=rawStoredData!==null?'<button type="button" class="warning-link" id="export-raw-data">匯出原始資料</button>':'請稍後重新載入或檢查瀏覽器儲存權限。';
-    if(storageNeedsRepair){warning.hidden=false;warning.innerHTML=`<strong>目前使用暫時資料，變更不會儲存。</strong><span>${storageReadFailed?'無法讀取瀏覽器中的資料。':'既有資料無法解析，原始資料未被覆寫。'} 請先${rawAction}，再匯入有效備份；只有在確認取代對話框中同意後才會替換原始資料。</span>`;return;}
+    if(storageNeedsRepair){warning.hidden=false;warning.innerHTML=`<strong>目前使用暫時資料，變更不會儲存。</strong><span>${storageReadFailed?'無法讀取瀏覽器中的資料。 '+rawAction:'既有資料無法解析，原始資料未被覆寫。 請先'+rawAction+'，再匯入有效備份；只有在確認取代對話框中同意後才會替換原始資料。'}</span>`;return;}
     if(storageFailed){warning.hidden=false;warning.innerHTML='<strong>目前使用暫時資料，變更不會儲存。</strong><span>瀏覽器拒絕寫入。請匯出目前資料，檢查儲存空間或權限後重新載入。</span>';return;}
     warning.hidden=true;warning.textContent='';
   }
@@ -93,7 +114,7 @@
     $('#custom-questions').innerHTML=data.questions.length?`<div class="question-list">${data.questions.map(q=>`<div class="question-row"><div>${esc(q.q)}<small>答案：${esc(q.answer)}</small></div><button class="small-link danger" data-delete-question="${esc(q.id)}">刪除</button></div>`).join('')}</div>`:'<p style="margin-top:15px">還沒有自訂題目。新增後，會從下一次產生的每日測驗開始加入抽題。</p>';
   }
   function answer(value){const q=data.quiz.items[data.quiz.index];if(data.quiz.answered)return;data.quiz.answered=true;data.quiz.selected=value;data.quiz.correct=normalize(value)===normalize(q.answer);if(data.quiz.correct)data.quiz.score++;save();render();}
-  function render(){storageWarning();renderHome();renderPlans();if(activeView==='quiz')renderQuiz();}
+  function render(){renderHome();renderPlans();if(activeView==='quiz')renderQuiz();storageWarning();}
   function downloadBlob(content,name,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   function exportData(){const payload={version:1,exportedAt:new Date().toISOString(),data:{plans:data.plans,questions:data.questions,quiz:data.quiz}};downloadBlob(JSON.stringify(payload,null,2),`xiao-bu-backup-${today()}.json`,'application/json');toast(storageFailed||storageNeedsRepair?'已匯出目前暫時資料。':'資料已匯出。');}
   function exportRawData(){if(rawStoredData===null)return;downloadBlob(rawStoredData,`xiao-bu-unreadable-data-${today()}.json`,'application/json');toast('已匯出原始資料，請妥善保存。');}
@@ -107,7 +128,7 @@
     if(e.target.id==='export-data'){exportData();return;}
     if(e.target.id==='export-raw-data'){exportRawData();return;}
     if(e.target.id==='import-data'){$('#import-file').click();return;}
-    if(e.target.id==='confirm-import'){if(pendingImport){data=pendingImport;pendingImport=null;$('#import-dialog').close();save(true);render();toast('資料已匯入。');}return;}
+    if(e.target.id==='confirm-import'){if(pendingImport){data=pendingImport;pendingImport=null;$('#import-dialog').close();const saved=save(true);render();toast(saved?'資料已匯入。':'資料已載入但無法儲存，請先匯出備份。');}return;}
     const close=e.target.closest('[data-close]');if(close){document.getElementById(close.dataset.close).close();return;}
     const del=e.target.closest('[data-delete-plan]');if(del){const p=data.plans.find(p=>p.id===del.dataset.deletePlan);if(p&&confirm(`確定刪除「${p.title}」及其小任務？`)){data.plans=data.plans.filter(x=>x.id!==p.id);save();render();toast('計畫已刪除');}return;}
     const toggle=e.target.closest('[data-toggle-plan]');if(toggle){openPlan=openPlan===toggle.dataset.togglePlan?null:toggle.dataset.togglePlan;render();return;}
